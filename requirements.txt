@@ -1,0 +1,5 @@
+flask
+grpcio
+opentelemetry-proto
+google-cloud-bigquery
+hypercorn
