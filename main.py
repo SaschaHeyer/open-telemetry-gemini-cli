@@ -19,6 +19,14 @@ file_handler = logging.FileHandler('telemetry.log')
 file_handler.setLevel(logging.INFO)
 file_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
 logging.getLogger().addHandler(file_handler)
+
+# Add a file handler for raw telemetry data
+raw_telemetry_handler = logging.FileHandler('telemetry_dump.log')
+raw_telemetry_handler.setLevel(logging.INFO)
+raw_telemetry_handler.setFormatter(logging.Formatter('%(message)s'))
+raw_telemetry_logger = logging.getLogger('raw_telemetry')
+raw_telemetry_logger.addHandler(raw_telemetry_handler)
+raw_telemetry_logger.propagate = False
 # --- End Logging Configuration ---
 
 # --- BigQuery Configuration ---
@@ -57,6 +65,7 @@ def get_any_value(any_value):
 
 class MetricsService(metrics_service_pb2_grpc.MetricsServiceServicer):
     def Export(self, request, context):
+        raw_telemetry_logger.info(MessageToJson(request))
         global write_operation_count
         logging.info("--- New Telemetry ---")
         
@@ -82,6 +91,15 @@ class MetricsService(metrics_service_pb2_grpc.MetricsServiceServicer):
                         attributes = {attr.key: get_any_value(attr.value) for attr in data_point.attributes}
                         if 'session.id' in attributes:
                             attributes['session_id'] = attributes.pop('session.id')
+                        
+                        if "user_added_lines" in attributes:
+                            logging.info(f"User added lines: {attributes['user_added_lines']}")
+                        if "user_removed_lines" in attributes:
+                            logging.info(f"User removed lines: {attributes['user_removed_lines']}")
+                        if "ai_added_lines" in attributes:
+                            logging.info(f"AI added lines: {attributes['ai_added_lines']}")
+                        if "ai_removed_lines" in attributes:
+                            logging.info(f"AI removed lines: {attributes['ai_removed_lines']}")
 
                         # --- Start of new processing logic ---
                         value_to_store = None
